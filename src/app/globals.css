@@ -200,3 +200,6 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 .mail-shell[data-glass="1"] .mail-topbar > div:first-of-type { border-radius: 14px; }
 /* The phone menu is a drawer over the page: it must be solid, never see-through. */
 @media(max-width:767px) { .mail-shell[data-glass="1"] .mail-sidebar, .mail-shell[data-glass="0"] .mail-sidebar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* The top bar (search, account menu) must sit above the page content, otherwise its dropdowns slide under the list. */
+.mail-shell .mail-topbar { position: relative; z-index: 35; }
