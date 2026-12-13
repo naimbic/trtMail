@@ -273,7 +273,7 @@ function MessageListRow({
 						</span>
 					)}
 				</Link>
-				<div className="pointer-events-none absolute right-2 top-1 z-10 flex items-center gap-px rounded-full border border-neutral-200 bg-white px-0.5 opacity-0 shadow-sm [&_button]:h-6 [&_button]:w-6 [&_button]:min-w-0 [&_button]:p-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
+				<div className="pointer-events-none absolute bottom-1.5 right-3 z-10 flex items-center gap-px rounded-full border border-neutral-200 bg-white px-0.5 opacity-0 shadow-sm [&_button]:h-6 [&_button]:w-6 [&_button]:min-w-0 [&_button]:p-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
 					<Tooltip label={pinned ? "Unpin" : "Pin"}>
 						<Button type="button" variant="ghost" size="sm" aria-label={pinned ? "Unpin" : "Pin"} onClick={() => void toggleMessagePin(message.id).then((r) => setPinned(r.pinned))}>
 							<Pin className={`h-3.5 w-3.5 ${pinned ? "fill-blue-500 text-blue-500" : ""}`} />
@@ -350,7 +350,7 @@ function MessageListRow({
 				<span className="mt-0.5 flex items-center gap-1.5">
 					{unread && <span aria-label="Unread" className="h-2 w-2 rounded-full bg-blue-600" />}
 					<span
-						className={`text-[11px] tabular-nums md:text-xs md:group-hover:opacity-0 ${
+						className={`text-[11px] tabular-nums md:text-xs ${
 							unread ? "font-semibold text-blue-700" : "text-neutral-500"
 						}`}
 					>
@@ -416,6 +416,7 @@ function MessageListRow({
 				<MessageListRowActions
 					message={rowMessage}
 					group={group}
+					tile={(prefs.photoPreviews && !!rowMessage.previewAttachmentId) || (prefs.deliveryCalendar && !!rowMessage.deliveryDate)}
 					onAction={async (action) => {
 						const previousRead = read;
 						const unreadDelta = action === "read" ? -1 : action === "unread" ? 1 : 0;

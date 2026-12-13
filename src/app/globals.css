@@ -198,4 +198,5 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 .mail-shell[data-glass="1"] .mail-list-head { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom-color: rgba(255,255,255,.65); }
 .mail-shell[data-glass="1"] .mail-split-list { background: rgba(255,255,255,.4); border-right-color: rgba(255,255,255,.7); }
 .mail-shell[data-glass="1"] .mail-topbar > div:first-of-type { border-radius: 14px; }
-@media(max-width:767px) { .mail-shell[data-glass="1"] .mail-sidebar { background: rgba(255,255,255,.88); } }
+/* The phone menu is a drawer over the page: it must be solid, never see-through. */
+@media(max-width:767px) { .mail-shell[data-glass="1"] .mail-sidebar, .mail-shell[data-glass="0"] .mail-sidebar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }

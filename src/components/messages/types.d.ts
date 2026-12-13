@@ -47,6 +47,8 @@ export type MessageListRowActionsProps = {
 	message: Message;
 	onAction: (action: RowMessageAction) => Promise<void>;
 	group?: MessageGroupInfo;
+	/** The row shows a photo / delivery tile on the right: keep the hover bar clear of it. */
+	tile?: boolean;
 };
 
 export type MessageFolderPageProps = {
