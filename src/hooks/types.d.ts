@@ -27,6 +27,12 @@ export type Message = {
 	pinned?: boolean;
 	replied?: boolean;
 	hasAttachments?: boolean;
+	category?: "primary" | "promotions" | "orders" | "security" | null;
+	/** Real photo attachments (not inline logos): count and the first one, for the list thumbnail. */
+	imageCount?: number;
+	previewAttachmentId?: string | null;
+	/** YYYY-MM-DD estimated delivery date found in an order mail. */
+	deliveryDate?: string | null;
 	snoozedUntil?: string | null;
 	// Outbound tracking summary (see /api/messages/[id]/tracking for the timeline)
 	deliveryStatus?: "queued" | "sent" | "delivered" | "bounced" | "failed" | null;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { useSidebar } from "@/components/sidebar-state";
+import { useDisplayPrefs } from "@/lib/display-prefs";
 
 function MobileMenuButton() {
 	const { setMobileOpen } = useSidebar();
@@ -36,10 +37,11 @@ type AppShellProps = {
 export function AppShell({ nav, header, headerClassName = "", mainClassName = "", children, extras }: AppShellProps) {
 	const { mobileOpen, setMobileOpen } = useSidebar();
 	const pathname = usePathname();
+	const { prefs } = useDisplayPrefs();
 	useEffect(() => setMobileOpen(false), [pathname, setMobileOpen]);
 
 	return (
-		<div className="mail-shell grid h-dvh grid-cols-1 overflow-hidden bg-[#f6f8fc] transition-[grid-template-columns] duration-200 md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
+		<div data-glass={prefs.glassStyle ? "1" : "0"} className="mail-shell grid h-dvh grid-cols-1 overflow-hidden bg-[#f6f8fc] transition-[grid-template-columns] duration-200 md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
 			{mobileOpen && (
 				<div className="fixed inset-0 z-40 bg-neutral-900/40 md:hidden" onClick={() => setMobileOpen(false)} aria-hidden />
 			)}

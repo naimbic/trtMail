@@ -189,3 +189,13 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
  .mail-content table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 }
 @media(max-width:767px) { html, body { overflow-x:clip; } }
+
+/* ---- Soft glass look (Settings → Appearance → Soft glass look) ---- */
+.mail-shell[data-glass="1"] { background: radial-gradient(1100px 560px at 8% -12%, #d9e6ff 0%, transparent 62%), radial-gradient(900px 520px at 100% 0%, #ece0ff 0%, transparent 56%), radial-gradient(900px 600px at 55% 115%, #ffe3ee 0%, transparent 56%), #f2f5fc; }
+.mail-shell[data-glass="1"] .mail-sidebar { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); border-right: 1px solid rgba(255,255,255,.7); }
+.mail-shell[data-glass="1"] .mail-topbar { background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border-bottom: 1px solid rgba(255,255,255,.6); box-shadow: 0 1px 0 rgba(15,23,42,.04); }
+.mail-shell[data-glass="1"] .mail-content { background: transparent; }
+.mail-shell[data-glass="1"] .mail-list-head { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom-color: rgba(255,255,255,.65); }
+.mail-shell[data-glass="1"] .mail-split-list { background: rgba(255,255,255,.4); border-right-color: rgba(255,255,255,.7); }
+.mail-shell[data-glass="1"] .mail-topbar > div:first-of-type { border-radius: 14px; }
+@media(max-width:767px) { .mail-shell[data-glass="1"] .mail-sidebar { background: rgba(255,255,255,.88); } }

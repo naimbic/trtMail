@@ -8,6 +8,12 @@ import type { DisplayPrefs } from "@/lib/display-prefs";
 const options: Array<{ key: Exclude<keyof DisplayPrefs, "pageSize">; title: string; description: string }> = [
 	{ key: "groupBySender", title: "Group emails by sender", description: "Show the newest email from each sender with a dropdown for earlier ones." },
 	{ key: "autoExpandUnread", title: "Auto-open groups with unread mail", description: "Groups that contain unread emails start expanded; read groups stay collapsed." },
+	{ key: "glassStyle", title: "Soft glass look", description: "Translucent bars and rounded cards with a soft blur." },
+	{ key: "groupByTime", title: "Group by time of day", description: "Section headers such as This evening, Afternoon and Yesterday, so you can catch up at a glance." },
+	{ key: "senderBadges", title: "Sender icons", description: "A small icon on the avatar tells you what a mail is about: photos, an order, a security alert or a newsletter." },
+	{ key: "photoPreviews", title: "Photo previews", description: "Show attached photos right in the list, not just a file name." },
+	{ key: "deliveryCalendar", title: "Delivery date", description: "A tiny calendar with the delivery date on order mails." },
+	{ key: "mobileDock", title: "Floating dock on phones", description: "A small glass tab bar at the bottom with Mail, Calendar, Contacts and Compose." },
 	{ key: "senderAvatars", title: "Sender avatars", description: "Show a coloured circle with the sender's initials." },
 	{ key: "attachmentBadge", title: "Attachment badge", description: "Show a paperclip badge on emails that include files." },
 	{ key: "showPreview", title: "Message preview", description: "Show a grey preview line under the subject." },

@@ -9,6 +9,8 @@ import { getContactDisplayNameMap } from "@/lib/contacts/service";
 import { normalizeEmailAddress } from "@/lib/email/address";
 import { buildSnippet } from "@/lib/email/parse";
 import { getMailboxAccessLevel, listAccessibleMailboxes } from "@/lib/mailboxes/access";
+import { backfillMessageCategories } from "@/lib/email/category-backfill";
+import { extractDeliveryDate } from "@/lib/email/classify";
 
 export async function GET(request: Request) {
 	const env = getEnv();
@@ -31,6 +33,8 @@ export async function GET(request: Request) {
 	const offset = Math.max(Number(url.searchParams.get("offset") ?? 0), 0);
 
 	const db = getDb(env);
+	// Mails stored before categories existed are classified in small batches as the list is used.
+	void backfillMessageCategories(env, 40).catch(() => {});
 	const accessibleMailboxes = await listAccessibleMailboxes(db, user);
 	const accessibleMailboxIds = accessibleMailboxes.map((mailbox) => mailbox.id);
 	const conditions: SQL[] = [];
@@ -192,11 +196,26 @@ export async function GET(request: Request) {
 	const rowIds = rows.map((message) => message.id);
 	const attachmentRows = rowIds.length
 		? await db
-				.select({ messageId: messageAttachments.messageId })
+				.select({
+					id: messageAttachments.id,
+					messageId: messageAttachments.messageId,
+					contentType: messageAttachments.contentType,
+					disposition: messageAttachments.disposition,
+					size: messageAttachments.size,
+				})
 				.from(messageAttachments)
 				.where(inArray(messageAttachments.messageId, rowIds))
 		: [];
 	const withAttachments = new Set(attachmentRows.map((row) => row.messageId));
+	// Photos worth showing in the list: real image attachments (not tiny inline logos or tracking pixels).
+	const photosByMessage = new Map<string, string[]>();
+	for (const row of attachmentRows) {
+		const isPhoto = row.contentType.startsWith("image/") && row.contentType !== "image/svg+xml" && (row.disposition === "attachment" || row.size >= 15_000);
+		if (!isPhoto) continue;
+		const list = photosByMessage.get(row.messageId) ?? [];
+		list.push(row.id);
+		photosByMessage.set(row.messageId, list);
+	}
 
 	const enrichedRows = rows.map(({ rawR2Key: _rawR2Key, trackingToken: _trackingToken, ...message }) => {
 		const contactMap = contactMapsByUserId.get(message.userId);
@@ -204,6 +223,12 @@ export async function GET(request: Request) {
 		return {
 			...message,
 			hasAttachments: withAttachments.has(message.id),
+			imageCount: photosByMessage.get(message.id)?.length ?? 0,
+			previewAttachmentId: photosByMessage.get(message.id)?.[0] ?? null,
+			deliveryDate:
+				message.category === "orders"
+					? extractDeliveryDate(`${message.subject ?? ""}. ${message.snippet ?? ""}. ${message.textBody ?? ""}`, message.createdAt)
+					: null,
 			snippet: buildSnippet(message.textBody, message.htmlBody) || message.snippet,
 			fromContactName:
 				(message.direction === "outbound" ? accountName : null) ??

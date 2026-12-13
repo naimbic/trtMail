@@ -24,6 +24,7 @@ import { BulkMessageToolbar } from "./bulk-message-toolbar";
 import { MessageListRowActions } from "./message-list-row-actions";
 import { dispatchMessageCountsDelta, toggleMessagePin, toggleMessageStar } from "./message-list-row-actions-utils";
 import { TrackingChips } from "@/components/tracking/tracking-chips";
+import { DeliveryCalendar, getBadgeKind, getTimeBucket, PhotoThumb, SenderBadge, TimeSectionHeader } from "./list-extras";
 import { MessageNavigationProgress, useMessageNavigation } from "./message-navigation";
 import type { Message } from "@/hooks/types";
 import type { MessageFolderConfig, MessageFolderPageProps, MessageGroupInfo, MessageListRowProps } from "./types";
@@ -60,7 +61,7 @@ const avatarColors = [
 	"bg-orange-100 text-orange-700",
 ];
 
-function SenderAvatar({ name, seed, selected = false, onToggle }: { name: string; seed: string; selected?: boolean; onToggle?: () => void }) {
+function SenderAvatar({ name, seed, selected = false, onToggle, badge }: { name: string; seed: string; selected?: boolean; onToggle?: () => void; badge?: ReturnType<typeof getBadgeKind> }) {
 	const letters = name
 		.replace(/[^\p{L}\p{N}\s]/gu, "")
 		.trim()
@@ -71,34 +72,35 @@ function SenderAvatar({ name, seed, selected = false, onToggle }: { name: string
 	let hash = 0;
 	for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
 	return (
-		<span
-			role="checkbox"
-			aria-checked={selected}
-			aria-label={selected ? "Deselect" : "Select"}
-			onClick={(event) => {
-				// On phones the avatar doubles as the selection checkbox.
-				if (!onToggle || !window.matchMedia("(max-width: 767px)").matches) return;
-				event.preventDefault();
-				event.stopPropagation();
-				onToggle();
-			}}
-			className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors md:h-9 md:w-9 ${
-				selected ? "bg-blue-600 text-white max-md:ring-2 max-md:ring-blue-200" : avatarColors[hash % avatarColors.length]
-			}`}
-		>
-			{selected ? <Check className="h-5 w-5 md:hidden" /> : null}
-			<span className={selected ? "max-md:hidden" : ""}>{letters || "?"}</span>
+		<span className="relative shrink-0">
+			<span
+				role="checkbox"
+				aria-checked={selected}
+				aria-label={selected ? "Deselect" : "Select"}
+				onClick={(event) => {
+					// On phones the avatar doubles as the selection checkbox.
+					if (!onToggle || !window.matchMedia("(max-width: 767px)").matches) return;
+					event.preventDefault();
+					event.stopPropagation();
+					onToggle();
+				}}
+				className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold transition-colors md:h-10 md:w-10 ${
+					selected ? "bg-blue-600 text-white max-md:ring-2 max-md:ring-blue-200" : avatarColors[hash % avatarColors.length]
+				}`}
+			>
+				{selected ? <Check className="h-5 w-5 md:hidden" /> : null}
+				<span className={selected ? "max-md:hidden" : ""}>{letters || "?"}</span>
+			</span>
+			{badge && !selected && <SenderBadge kind={badge} />}
 		</span>
 	);
 }
 
-function getRowTone({ nested, groupOpen, unread, highlighted, unreadAccent }: { nested: boolean; groupOpen: boolean; unread: boolean; highlighted: boolean; unreadAccent: boolean }) {
-	if (highlighted) return "border-l-4 border-l-blue-600 bg-blue-100/70";
-	if (nested) return "border-l-4 border-l-slate-300 bg-slate-100 hover:bg-slate-200/70";
-	if (groupOpen) return "border-l-4 border-l-blue-600 bg-sky-50 hover:bg-sky-100/70";
-	if (!unreadAccent) return "border-l-4 border-l-transparent bg-white hover:bg-slate-50";
-	if (unread) return "border-l-4 border-l-blue-500 bg-white hover:bg-blue-50/60";
-	return "border-l-4 border-l-transparent bg-slate-50/80 hover:bg-white";
+function getRowTone({ nested, groupOpen, highlighted }: { nested: boolean; groupOpen: boolean; unread: boolean; highlighted: boolean; unreadAccent: boolean }) {
+	if (highlighted) return "bg-blue-50/80";
+	if (nested) return "bg-slate-50/80 hover:bg-slate-100/80";
+	if (groupOpen) return "bg-sky-50/70 hover:bg-sky-50";
+	return "bg-transparent hover:bg-slate-50/80";
 }
 
 function GroupToggle({ group }: { group: MessageGroupInfo }) {
@@ -166,7 +168,8 @@ function MessageListRow({
 	group,
 	nested = false,
 	prefs,
-}: MessageListRowProps & { prefs: DisplayPrefs }) {
+	selectionMode = false,
+}: MessageListRowProps & { prefs: DisplayPrefs; selectionMode?: boolean }) {
 	const Icon = config.icon;
 	const { openDraftComposer } = useCompose();
 	const [read, setRead] = useState(message.read);
@@ -305,7 +308,7 @@ function MessageListRow({
 					<Icon className="h-4 w-4 text-neutral-300" />
 				)}
 			</span>
-			{!prefs.senderAvatars ? null : nested ? <span className="w-10 shrink-0 md:w-9" /> : <SenderAvatar name={party} seed={partyEmail || party} selected={selected} onToggle={() => onSelectedChange(message.id, !selected, group?.messageIds)} />}
+			{!prefs.senderAvatars ? null : nested ? <span className="w-11 shrink-0 md:w-10" /> : <SenderAvatar name={party} seed={partyEmail || party} selected={selected} badge={prefs.senderBadges && message.direction === "inbound" ? getBadgeKind(rowMessage) : null} onToggle={() => onSelectedChange(message.id, !selected, group?.messageIds)} />}
 			<span className="min-w-0 flex-1">
 				{/* Line 1 — sender, address, markers, group toggle */}
 				<span className="flex items-center gap-2">
@@ -316,7 +319,7 @@ function MessageListRow({
 					{rowMessage.replied && (
 						<Reply className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-label="Replied" />
 					)}
-					{prefs.attachmentBadge && (rowMessage.hasAttachments || group?.hasAttachments) && <AttachmentBadge />}
+					{prefs.attachmentBadge && (rowMessage.hasAttachments || group?.hasAttachments) && !(prefs.senderBadges && (rowMessage.imageCount ?? 0) > 0) && <AttachmentBadge />}
 					{group && group.count > 1 && <GroupToggle group={group} />}
 				</span>
 				{/* Line 2 — subject */}
@@ -327,14 +330,19 @@ function MessageListRow({
 				{prefs.showPreview && <span className="block truncate text-[13px] leading-5 text-neutral-500">{preview}</span>}
 				{message.direction === "outbound" && <TrackingChips message={rowMessage} className="mt-1" />}
 			</span>
-			<span className="flex shrink-0 flex-col items-end gap-1">
-				<span
-					className={`mt-0.5 text-[11px] tabular-nums md:text-xs md:group-hover:opacity-0 ${
-						unread ? "font-semibold text-blue-700" : "text-neutral-500"
-					}`}
-				>
-					{formatMessageListTimestamp(message.createdAt)}
+			<span className="flex shrink-0 flex-col items-end gap-1.5">
+				<span className="mt-0.5 flex items-center gap-1.5">
+					{unread && <span aria-label="Unread" className="h-2 w-2 rounded-full bg-blue-600" />}
+					<span
+						className={`text-[11px] tabular-nums md:text-xs md:group-hover:opacity-0 ${
+							unread ? "font-semibold text-blue-700" : "text-neutral-500"
+						}`}
+					>
+						{formatMessageListTimestamp(message.createdAt)}
+					</span>
 				</span>
+				{prefs.photoPreviews && message.direction === "inbound" && <PhotoThumb message={rowMessage} />}
+				{prefs.deliveryCalendar && rowMessage.deliveryDate && !(prefs.photoPreviews && rowMessage.previewAttachmentId) && <DeliveryCalendar date={rowMessage.deliveryDate} />}
 				{config.folder === "inbox" && message.direction === "inbound" && (
 					<button
 						type="button"
@@ -382,7 +390,7 @@ function MessageListRow({
 			<Checkbox
 				checked={selected}
 				onChange={(event) => onSelectedChange(message.id, event.target.checked, group?.messageIds)}
-				className={`h-4 w-4 rounded border-neutral-300 ${prefs.senderAvatars ? "max-md:hidden" : ""}`}
+				className={`h-4 w-4 shrink-0 rounded border-neutral-300 transition-opacity ${prefs.senderAvatars ? "max-md:hidden" : ""} ${selected || selectionMode ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
 				aria-label={group ? "Select all emails from this sender" : "Select message"}
 			/>
 			<Link href={href} onClick={onMessageNavigate} className="contents">
@@ -599,7 +607,7 @@ export function MessageFolderPage({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className={`flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 ${compact ? "px-4" : "px-3 md:px-6"}`}>
+			<div className={`mail-list-head flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 ${compact ? "px-4" : "px-3 md:px-6"}`}>
 				<div className="flex items-center gap-3 w-full">
 					<Tooltip label="Select all visible messages">
 						<Checkbox
@@ -755,8 +763,9 @@ export function MessageFolderPage({
 				)}
 			</div>
 
-			<div className="min-h-0 flex-1 divide-y divide-slate-200/70 overflow-y-auto overscroll-contain scrollbar-gutter-stable">
-				{(canGroup
+			<div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-stable ${prefs.glassStyle && !compact ? "space-y-3 p-2.5 pb-28 md:space-y-4 md:p-4 md:pb-6" : "divide-y divide-slate-200/70"}`}>
+				{(() => {
+					const entries = (canGroup
 					? senderGroups.flatMap((group) => {
 							const [latest, ...older] = group.messages;
 							const hasUnread = group.messages.some((m) => m.direction === "inbound" && !m.read);
@@ -784,23 +793,44 @@ export function MessageFolderPage({
 							];
 						})
 					: messages.map((message) => ({ message, group: undefined, nested: false }))
-				).map(({ message, group, nested }) => (
-					<MessageListRow
-						key={message.id}
-						message={message}
-						config={config}
-						selected={selectedIds.includes(message.id)}
-						active={message.id === selectedMessageId}
-						compact={compact}
-						currentAccountName={currentAccountName}
-						onSelectedChange={updateSelectedMessage}
-						onMessageAction={(messageId, action) => runBulkMessageAction([messageId], resolveAction(action), action !== "read" && action !== "unread")}
-						dragMessageIds={selectedIds.includes(message.id) ? selectedIds : [message.id]}
-						group={group}
-						nested={nested}
-						prefs={prefs}
-					/>
-				))}
+				);
+					const cards = prefs.glassStyle && !compact;
+					const sections: Array<{ key: string; label: string | null; items: typeof entries }> = [];
+					for (const entry of entries) {
+						const bucket = prefs.groupByTime && !compact && !entry.nested ? getTimeBucket(entry.message.createdAt, entry.message.pinned) : null;
+						const last = sections[sections.length - 1];
+						if (!last || (bucket && last.key !== bucket.key)) {
+							sections.push({ key: bucket?.key ?? "all", label: bucket?.label ?? null, items: [entry] });
+						} else {
+							last.items.push(entry);
+						}
+					}
+					return sections.map((section) => (
+						<section key={section.key}>
+							{section.label && (cards ? <TimeSectionHeader label={section.label} /> : <h3 className="bg-slate-50 px-4 py-1.5 text-xs font-medium text-slate-500">{section.label}</h3>)}
+							<div className={cards ? "divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white/90 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/5" : "divide-y divide-slate-200/70"}>
+								{section.items.map((entry) => (
+									<MessageListRow
+								key={entry.message.id}
+								message={entry.message}
+								config={config}
+								selected={selectedIds.includes(entry.message.id)}
+								active={entry.message.id === selectedMessageId}
+								compact={compact}
+								currentAccountName={currentAccountName}
+								onSelectedChange={updateSelectedMessage}
+								onMessageAction={(messageId, action) => runBulkMessageAction([messageId], resolveAction(action), action !== "read" && action !== "unread")}
+								dragMessageIds={selectedIds.includes(entry.message.id) ? selectedIds : [entry.message.id]}
+								group={entry.group}
+								nested={entry.nested}
+								prefs={prefs}
+								selectionMode={selectedIds.length > 0}
+							/>
+								))}
+							</div>
+						</section>
+					));
+				})()}
 				{!isLoading && messages.length === 0 && (
 					<section className="flex min-h-[45vh] flex-col items-center justify-center px-6 py-12 text-center"><div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-500"><Inbox size={28} strokeWidth={1.5}/></div><h2 className="text-lg font-semibold text-slate-800">{hasActiveFilters ? "No messages match these filters" : config.emptyText}</h2><p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">{hasActiveFilters ? "Try another search or adjust your filters." : "Messages in this folder will appear here. Start a conversation with your team or a client."}</p></section>
 				)}

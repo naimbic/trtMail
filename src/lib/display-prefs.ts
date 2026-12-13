@@ -13,6 +13,18 @@ export type DisplayPrefs = {
 	unreadAccent: boolean;
 	showSenderEmail: boolean;
 	compactRows: boolean;
+	/** Section headers by time (This evening, Afternoon, Yesterday…). */
+	groupByTime: boolean;
+	/** Small icon on the sender avatar (photos, orders, security, promotions). */
+	senderBadges: boolean;
+	/** Photo thumbnail in the row when a mail has image attachments. */
+	photoPreviews: boolean;
+	/** Mini calendar with the delivery date on order mails. */
+	deliveryCalendar: boolean;
+	/** Soft glass look for bars and cards. */
+	glassStyle: boolean;
+	/** Floating glass dock with the main tabs on phones. */
+	mobileDock: boolean;
 	/** Rows per page: sender groups when grouping is on, otherwise emails. */
 	pageSize: number;
 };
@@ -26,6 +38,12 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
 	unreadAccent: true,
 	showSenderEmail: true,
 	compactRows: false,
+	groupByTime: true,
+	senderBadges: true,
+	photoPreviews: true,
+	deliveryCalendar: true,
+	glassStyle: true,
+	mobileDock: true,
 	pageSize: 30,
 };
 

@@ -18,6 +18,7 @@ import { TabTitleBadge } from "@/components/tab-title-badge";
 import { UndoSnackbar } from "@/components/undo-snackbar";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { TrackingNotifier } from "@/components/tracking-notifier";
+import { MobileDock } from "@/components/mobile-dock";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -47,6 +48,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <TabTitleBadge />
           <KeyboardShortcuts />
           <TrackingNotifier />
+          <MobileDock />
         </>
       }
     >

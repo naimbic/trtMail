@@ -11,6 +11,7 @@ import { sendMailboxAutoReply } from "@/lib/email/auto-reply";
 import { getMailboxAccessLevel } from "@/lib/mailboxes/access";
 import { listMessageAttachments, storeMessageAttachments } from "@/lib/email/attachments";
 import { getUnsubscribeUrlFromRawR2Key } from "@/lib/email/unsubscribe";
+import { classifyMessage } from "@/lib/email/classify";
 import { parseDeliveryReports } from "@/lib/tracking/dsn";
 import { applyDeliveryReport } from "@/lib/tracking/service";
 import type { SessionUser } from "@/lib/auth/types";
@@ -94,6 +95,7 @@ export async function processInboundMessage(
 			rawR2Key: payload.rawR2Key,
 			status: destination.status,
 			threadId: parsed.messageId,
+			category: classifyMessage({ from: fromAddr, subject: parsed.subject, text: snippet, headers: parsed.headers }),
 			// Use the email's real Date header as the received time (shown in the
 			// viewer's local timezone) rather than the poller's ingest time. Guard
 			// against missing / absurdly-future dates (bad sender clocks).
