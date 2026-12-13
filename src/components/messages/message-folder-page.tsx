@@ -40,6 +40,22 @@ import {
 } from "./utils";
 
 
+function FilterPill({ label, active, onClick, tone, children }: { label: string; active: boolean; onClick: () => void; tone: string; children: React.ReactNode }) {
+	return (
+		<Tooltip label={label}>
+			<button
+				type="button"
+				aria-label={label}
+				aria-pressed={active}
+				onClick={onClick}
+				className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${active ? `${tone} shadow-sm` : "text-neutral-500 hover:bg-slate-900/5 hover:text-neutral-800"}`}
+			>
+				{children}
+			</button>
+		</Tooltip>
+	);
+}
+
 function AttachmentBadge() {
 	return (
 		<span
@@ -607,14 +623,14 @@ export function MessageFolderPage({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className={`mail-list-head flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 ${compact ? "px-4" : "px-3 md:px-6"}`}>
+			<div className={`mail-list-head flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200/60 ${compact ? "px-4" : "px-3 md:px-6"}`}>
 				<div className="flex items-center gap-3 w-full">
 					<Tooltip label="Select all visible messages">
 						<Checkbox
 							checked={allVisibleSelected}
 							disabled={messages.length === 0}
 							onChange={(event) => toggleAllVisible(event.target.checked)}
-							className={`h-4 w-4 rounded border-neutral-300 ${selectedIds.length === 0 ? "max-md:hidden" : ""}`}
+							className={`h-[18px] w-[18px] rounded-md border-neutral-300 ${selectedIds.length === 0 ? "max-md:hidden" : ""}`}
 							aria-label="Select all visible messages"
 						/>
 					</Tooltip>
@@ -654,14 +670,34 @@ export function MessageFolderPage({
 					)}
 				</div>
 				{(selectedIds.length === 0 || compact) && (
-					<div className="flex items-center gap-2 text-neutral-500">
-						<span className="flex items-center gap-1 text-xs text-neutral-500">
+					<div className="flex shrink-0 items-center gap-1.5 text-neutral-500 md:gap-2">
+						{config.folder !== "drafts" && (
+							<div role="group" aria-label="Filters" className="flex items-center gap-0.5 rounded-full bg-white/70 p-0.5 shadow-sm ring-1 ring-slate-900/5 backdrop-blur">
+								<FilterPill label={groupBySender ? "Grouped by sender (click to ungroup)" : "Group emails by sender"} active={groupBySender} onClick={toggleGroupBySender} tone="bg-blue-600 text-white">
+									<Layers className="h-4 w-4" />
+								</FilterPill>
+								{config.folder === "inbox" && (
+									<FilterPill label={unreadOnly ? "Showing unread emails" : "Show unread emails only"} active={unreadOnly} onClick={() => setUnreadOnly((current) => !current)} tone="bg-blue-600 text-white">
+										<ListFilter className="h-4 w-4" />
+									</FilterPill>
+								)}
+								<FilterPill label={attachmentsOnly ? "Showing emails with attachments" : "Show emails with attachments only"} active={attachmentsOnly} onClick={() => setAttachmentsOnly((current) => !current)} tone="bg-indigo-600 text-white">
+									<Paperclip className="h-4 w-4" />
+								</FilterPill>
+								{config.folder !== "starred" && (
+									<FilterPill label={starredOnly ? "Showing starred emails" : "Show starred emails only"} active={starredOnly} onClick={() => setStarredOnly((current) => !current)} tone="bg-amber-500 text-white">
+										<Star className={`h-4 w-4 ${starredOnly ? "fill-white" : ""}`} />
+									</FilterPill>
+								)}
+							</div>
+						)}
+						<div className="flex items-center gap-0.5 rounded-full bg-white/70 py-0.5 pl-1 pr-0.5 shadow-sm ring-1 ring-slate-900/5 backdrop-blur">
 							<select
 								value={prefs.pageSize}
 								onChange={(event) => setPref("pageSize", Number(event.target.value))}
 								aria-label="Rows per page"
 								title="Rows per page"
-								className="h-7 rounded-md border border-neutral-200 bg-white px-1 text-xs text-neutral-600 hover:border-blue-300"
+								className="h-7 cursor-pointer rounded-full bg-transparent px-1.5 text-xs font-medium text-neutral-700 hover:bg-slate-900/5"
 							>
 								{PAGE_SIZE_OPTIONS.map((size) => (
 									<option key={size} value={size}>
@@ -669,93 +705,32 @@ export function MessageFolderPage({
 									</option>
 								))}
 							</select>
-							<span className={`whitespace-nowrap max-sm:hidden ${compact ? "hidden" : ""}`}>/ page</span>
-						</span>
-						<span className="hidden text-xs text-neutral-500 whitespace-nowrap sm:inline">
-							{pageRange.start} - {pageRange.end} of {pageRange.total}
-						</span>
-						<Tooltip label="Previous page">
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={offset === 0 || isLoading}
-								onClick={() => setOffset(Math.max(offset - limit, 0))}
-								aria-label="Previous page"
-							>
-								<ChevronLeft className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-						<Tooltip label="Next page">
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={offset + rowsOnPage >= total || isLoading}
-								onClick={() => setOffset(offset + limit)}
-								aria-label="Next page"
-							>
-								<ChevronRight className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-						{config.folder !== "drafts" && (
-							<Tooltip label={groupBySender ? "Grouped by sender (click to ungroup)" : "Group emails by sender"}>
-								<Button
+							<span className={`whitespace-nowrap pr-1 text-xs tabular-nums text-neutral-500 ${compact ? "hidden" : "max-sm:hidden"}`}>
+								{pageRange.start}–{pageRange.end} of {pageRange.total}
+							</span>
+							<Tooltip label="Previous page">
+								<button
 									type="button"
-									variant="ghost"
-									size="sm"
-									aria-label="Group emails by sender"
-									aria-pressed={groupBySender}
-									onClick={toggleGroupBySender}
-									className={groupBySender ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : undefined}
+									disabled={offset === 0 || isLoading}
+									onClick={() => setOffset(Math.max(offset - limit, 0))}
+									aria-label="Previous page"
+									className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 hover:bg-slate-900/5 disabled:opacity-35 disabled:hover:bg-transparent"
 								>
-									<Layers className="h-4 w-4" />
-								</Button>
+									<ChevronLeft className="h-4 w-4" />
+								</button>
 							</Tooltip>
-						)}
-						{config.folder === "inbox" && (
-							<Tooltip label={unreadOnly ? "Showing unread emails" : "Show unread emails only"}>
-								<Button
+							<Tooltip label="Next page">
+								<button
 									type="button"
-									variant="ghost"
-									size="sm"
-									aria-label="Show unread emails only"
-									aria-pressed={unreadOnly}
-									onClick={() => setUnreadOnly((current) => !current)}
-									className={unreadOnly ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : undefined}
+									disabled={offset + rowsOnPage >= total || isLoading}
+									onClick={() => setOffset(offset + limit)}
+									aria-label="Next page"
+									className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 hover:bg-slate-900/5 disabled:opacity-35 disabled:hover:bg-transparent"
 								>
-									<ListFilter className="h-4 w-4" />
-								</Button>
+									<ChevronRight className="h-4 w-4" />
+								</button>
 							</Tooltip>
-						)}
-						{config.folder !== "drafts" && (
-							<Tooltip label={attachmentsOnly ? "Showing emails with attachments" : "Show emails with attachments only"}>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									aria-label="Show emails with attachments only"
-									aria-pressed={attachmentsOnly}
-									onClick={() => setAttachmentsOnly((current) => !current)}
-									className={attachmentsOnly ? "bg-indigo-100 text-indigo-700 hover:bg-indigo-100" : undefined}
-								>
-									<Paperclip className="h-4 w-4" />
-								</Button>
-							</Tooltip>
-						)}
-						{config.folder !== "drafts" && config.folder !== "starred" && (
-							<Tooltip label={starredOnly ? "Showing starred emails" : "Show starred emails only"}>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									aria-label="Show starred emails only"
-									aria-pressed={starredOnly}
-									onClick={() => setStarredOnly((current) => !current)}
-									className={starredOnly ? "bg-amber-100 text-amber-700 hover:bg-amber-100" : undefined}
-								>
-									<Star className={`h-4 w-4 ${starredOnly ? "fill-amber-400" : ""}`} />
-								</Button>
-							</Tooltip>
-						)}
+						</div>
 						{!compact && headerIcons.map((Icon, index) => (
 							<Icon key={index} className="h-4 w-4" />
 						))}
